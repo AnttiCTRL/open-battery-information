@@ -1,0 +1,45 @@
+name: Build test firmware
+
+on:
+  push:
+    branches:
+      - feature-2013-battery-support
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PlatformIO
+        run: pip install platformio
+
+      - name: Build Uno firmware
+        working-directory: ArduinoOBI
+        run: pio run -e uno
+
+      - name: Build NanoNew firmware
+        working-directory: ArduinoOBI
+        run: pio run -e nano_new
+
+      - name: Upload Uno firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: uno-firmware
+          path: ArduinoOBI/.pio/build/uno/firmware.hex
+
+      - name: Upload NanoNew firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: nano-new-firmware
+          path: ArduinoOBI/.pio/build/nano_new/firmware.hex
