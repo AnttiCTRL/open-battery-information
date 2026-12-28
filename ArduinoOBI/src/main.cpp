@@ -47,7 +47,7 @@ void cmd_and_read_33(byte *cmd, uint8_t cmd_len, byte *rsp, uint8_t rsp_len) {
 	}
 }
 
-void cmd_and_read_cc(byte *cmd, uint8_t cmd_len, byte *rsp, uint8_t rsp_len) {
+void cmd_and_read_cc(byte *cmd, uint8_t cmd_len, byte *rsp, uint8_t rsp_len, bool legacy = false) {
 	int i;
 	makita.reset();
 	delayMicroseconds(400);
@@ -56,6 +56,12 @@ void cmd_and_read_cc(byte *cmd, uint8_t cmd_len, byte *rsp, uint8_t rsp_len) {
 	for (i=0; i < cmd_len; i++) {
 		delayMicroseconds(90);
 		makita.write(cmd[i],0);
+	}
+
+	// Skip the leading bit for legacy batteries.
+	if (legacy) {
+		delayMicroseconds(90);
+		makita.read_bit();
 	}
 
 	for (i=0; i < rsp_len; i++) {
@@ -163,10 +169,14 @@ void read_usb() {
             case 0x33:
                 cmd_and_read_33(data, len, &rsp[2], rsp_len);
                 break;
-            case 0xCC:
-                cmd_and_read_cc(data, len, &rsp[2], rsp_len);
-                break;
-            default:
+			case 0xCC:
+			    cmd_and_read_cc(data, len, &rsp[2], rsp_len);
+			    break;
+			case 0xCD:
+			    // Read legacy battery data with shifted bit alignment.
+			    cmd_and_read_cc(data, len, &rsp[2], rsp_len, true);
+			    break;
+			default:
                 rsp_len = 0;
                 break;
         }
