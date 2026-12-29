@@ -49,6 +49,8 @@ void cmd_and_read_33(byte *cmd, uint8_t cmd_len, byte *rsp, uint8_t rsp_len) {
 
 void cmd_and_read_cc(byte *cmd, uint8_t cmd_len, byte *rsp, uint8_t rsp_len, bool legacy = false) {
 	int i;
+	uint8_t leadingBit = 0;
+
 	makita.reset();
 	delayMicroseconds(400);
 	makita.write(0xcc,0);
@@ -58,31 +60,42 @@ void cmd_and_read_cc(byte *cmd, uint8_t cmd_len, byte *rsp, uint8_t rsp_len, boo
 		makita.write(cmd[i],0);
 	}
 
-	// Skip the leading bit for legacy batteries.
+	// Capture the leading bit for legacy batteries.
 	if (legacy) {
 		delayMicroseconds(180);
-		makita.read_bit();
+		leadingBit = makita.read_bit();
 		delayMicroseconds(50);
 	}
 
 	for (i=0; i < rsp_len; i++) {
-	    if (!legacy || i != 0) {
-	        delayMicroseconds(90);
-	    }
-	
-	    if (legacy) {
-	        // Allow additional recovery time between bits.
-	        rsp[i] = 0;
-	
-	        for (uint8_t bit = 0; bit < 8; bit++) {
-	            if (makita.read_bit()) {
-	                rsp[i] |= (1 << bit);
-	            }
-	            delayMicroseconds(50);
-	        }
-	    } else {
-	        rsp[i] = makita.read();
-	    }
+		if (!legacy || i != 0) {
+			delayMicroseconds(90);
+		}
+
+		if (legacy) {
+			// Allow additional recovery time between bits.
+			rsp[i] = 0;
+
+			for (uint8_t bit = 0; bit < 8; bit++) {
+				if (makita.read_bit()) {
+					rsp[i] |= (1 << bit);
+				}
+				delayMicroseconds(50);
+			}
+		} else {
+			rsp[i] = makita.read();
+		}
+	}
+
+	// Restore the leading bit and realign the legacy response.
+	if (legacy) {
+		uint8_t carry = leadingBit;
+
+		for (i=0; i < rsp_len; i++) {
+			uint8_t nextCarry = rsp[i] >> 7;
+			rsp[i] = (rsp[i] << 1) | carry;
+			carry = nextCarry;
+		}
 	}
 }
 
