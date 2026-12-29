@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: firmware-pages
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -43,3 +47,34 @@ jobs:
         with:
           name: nano-new-firmware
           path: ArduinoOBI/.pio/build/nano_new/firmware.hex
+
+      - name: Prepare firmware for GitHub Pages
+        run: |
+          mkdir -p _site
+          cp ArduinoOBI/.pio/build/uno/firmware.hex _site/uno.hex
+          cp ArduinoOBI/.pio/build/nano_new/firmware.hex _site/nano_new.hex
+          cp LICENSE.md _site/
+          printf '{"commit":"%s","run_number":%s,"uno":"uno.hex","nano_new":"nano_new.hex"}\n' "$GITHUB_SHA" "$GITHUB_RUN_NUMBER" > _site/version.json
+
+      - name: Upload firmware Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy firmware to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
