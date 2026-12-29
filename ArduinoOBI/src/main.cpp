@@ -60,12 +60,15 @@ void cmd_and_read_cc(byte *cmd, uint8_t cmd_len, byte *rsp, uint8_t rsp_len, boo
 
 	// Skip the leading bit for legacy batteries.
 	if (legacy) {
-		delayMicroseconds(90);
+		delayMicroseconds(180);
 		makita.read_bit();
+		delayMicroseconds(50);
 	}
 
 	for (i=0; i < rsp_len; i++) {
-		delayMicroseconds(90);
+		if (!legacy || i != 0) {
+			delayMicroseconds(90);
+		}
 		rsp[i] = makita.read();
 	}
 }
