@@ -66,10 +66,23 @@ void cmd_and_read_cc(byte *cmd, uint8_t cmd_len, byte *rsp, uint8_t rsp_len, boo
 	}
 
 	for (i=0; i < rsp_len; i++) {
-		if (!legacy || i != 0) {
-			delayMicroseconds(90);
-		}
-		rsp[i] = makita.read();
+	    if (!legacy || i != 0) {
+	        delayMicroseconds(90);
+	    }
+	
+	    if (legacy) {
+	        // Allow additional recovery time between bits.
+	        rsp[i] = 0;
+	
+	        for (uint8_t bit = 0; bit < 8; bit++) {
+	            if (makita.read_bit()) {
+	                rsp[i] |= (1 << bit);
+	            }
+	            delayMicroseconds(50);
+	        }
+	    } else {
+	        rsp[i] = makita.read();
+	    }
 	}
 }
 
