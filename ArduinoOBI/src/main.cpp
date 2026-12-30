@@ -198,14 +198,14 @@ void read_usb() {
             case 0x33:
                 cmd_and_read_33(data, len, &rsp[2], rsp_len);
                 break;
-			case 0xCC:
-			    cmd_and_read_cc(data, len, &rsp[2], rsp_len);
-			    break;
-			case 0xCD:
-			    // Read legacy battery data with shifted bit alignment.
-			    cmd_and_read_cc(data, len, &rsp[2], rsp_len, true);
-			    break;
-			default:
+            case 0xCC:
+                cmd_and_read_cc(data, len, &rsp[2], rsp_len);
+                break;
+            case 0xCD:
+                // Read legacy battery data with shifted bit alignment.
+                cmd_and_read_cc(data, len, &rsp[2], rsp_len, true);
+                break;
+            default:
                 rsp_len = 0;
                 break;
         }
